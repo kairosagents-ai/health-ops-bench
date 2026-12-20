@@ -1,0 +1,22 @@
+#!/usr/local/bin/python
+"""Preserve stock computer-1 navigation, remove the unnecessary CDP listener."""
+import os
+import subprocess
+import sys
+import time
+
+args = [arg for arg in sys.argv[1:] if not arg.startswith("--remote-debugging")]
+# computer-1 first navigates using Ctrl+L; Chromium ignores that in fullscreen.
+# Enter fullscreen only after the intended remote page has visibly loaded.
+if any(arg in {"about:blank", "http://gateway:8080"} for arg in args) and os.fork() == 0:
+    os.setsid()
+    for _ in range(200):
+        windows = subprocess.run(["wmctrl", "-l"], capture_output=True, text=True).stdout
+        remote = next((line.split()[0] for line in windows.splitlines() if "Remote EHR" in line), None)
+        if remote:
+            subprocess.run(["xdotool", "windowactivate", "--sync", remote, "key", "F11"])
+            break
+        time.sleep(0.2)
+    os._exit(0)
+os.execv("/usr/bin/chromium-real", ["/usr/bin/chromium-real", *args, "--test-type"])
+

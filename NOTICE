@@ -1,0 +1,10 @@
+HealthOpsBench
+Copyright 2026 Kairos Health, Inc.
+
+The HealthOpsBench code published at https://github.com/kairosagents-ai/health-ops-bench
+is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The HealthOpsBench case files are not covered by that license. They are the
+documents, record data, answer keys and oracle inputs, and the full tasks that
+contain them. They are shared under the terms in DATA_USE_TERMS.md, which do not
+allow redistribution.

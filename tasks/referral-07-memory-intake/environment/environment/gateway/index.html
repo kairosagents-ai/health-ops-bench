@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Remote EHR</title>
+<style>html,body,#screen{margin:0;width:100%;height:100%;overflow:hidden;background:#ddd}#status{position:absolute;top:8px;left:8px;font:13px sans-serif}</style></head>
+<body><div id="screen"></div><div id="status">Connecting to remote desktop...</div>
+<script type="module">
+import RFB from './core/rfb.js';
+const status=document.getElementById('status');
+const screen=document.getElementById('screen');
+let session, retryTimer, stopped=false;
+function connect() {
+  screen.replaceChildren();
+  const rfb=new RFB(screen, `${location.protocol==='https:'?'wss':'ws'}://${location.host}/websockify`);
+  session=rfb;
+  rfb.scaleViewport=true;
+  rfb.resizeSession=false;
+  rfb.clipViewport=false;
+  rfb.addEventListener('connect',()=>{
+    if (session===rfb && !stopped) status.style.display='none';
+  });
+  rfb.addEventListener('disconnect',()=>{
+    if (session!==rfb || stopped) return;
+    status.style.display='block';
+    status.textContent='Remote session disconnected. Reconnecting...';
+    console.warn('Remote EHR disconnected; retrying in 2 seconds');
+    clearTimeout(retryTimer);
+    retryTimer=setTimeout(connect, 2000);
+  });
+}
+window.addEventListener('pagehide',()=>{
+  stopped=true;
+  clearTimeout(retryTimer);
+  session?.disconnect();
+});
+window.addEventListener('pageshow',event=>{
+  if (event.persisted) { stopped=false; connect(); }
+});
+connect();
+// Intentionally no clipboard bridge, file API, patient metadata or UI selectors.
+</script></body></html>
+
